@@ -123,7 +123,7 @@ export default function CarrinhoPage() {
               <p className="text-sm text-cream/80 mb-3">{checkoutResult.note}</p>
               <ul className="space-y-2">
                 {cartLines.map((line) => {
-                  const url = checkoutResult.redirectUrls.find((u) => u.includes(line.slug));
+                  const url = checkoutResult.redirects.find((r) => r.slug === line.slug)?.url;
                   if (!url) return null;
                   return (
                     <li key={line.slug}>

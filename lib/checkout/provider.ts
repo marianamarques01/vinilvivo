@@ -10,6 +10,8 @@ export type CheckoutResult = {
   /** "multi-redirect": limitação atual do Yampi por link — um redirecionamento por SKU distinto. */
   mode: "single" | "multi-redirect";
   redirectUrls: string[];
+  /** Link de checkout de cada produto (os links Yampi /r/CODIGO não contêm o slug). */
+  redirects: { slug: string; url: string }[];
   note?: string;
 };
 
@@ -37,17 +39,20 @@ export class YampiLinkSumProvider implements CheckoutProvider {
   async createCheckout(items: CheckoutLineItem[]): Promise<CheckoutResult> {
     const distinctSlugs = items.filter((i) => i.quantity > 0).map((i) => i.slug);
 
-    const redirectUrls = distinctSlugs
-      .map((slug) => products.find((p) => p.slug === slug)?.yampiCheckoutLink)
-      .filter((url): url is string => Boolean(url));
+    const redirects = distinctSlugs.flatMap((slug) => {
+      const url = products.find((p) => p.slug === slug)?.yampiCheckoutLink;
+      return url ? [{ slug, url }] : [];
+    });
+    const redirectUrls = redirects.map((r) => r.url);
 
     if (redirectUrls.length <= 1) {
-      return { mode: "single", redirectUrls };
+      return { mode: "single", redirectUrls, redirects };
     }
 
     return {
       mode: "multi-redirect",
       redirectUrls,
+      redirects,
       note: "Seu carrinho tem mais de um produto. Por enquanto, cada um é finalizado em uma etapa separada — isso muda assim que o checkout unificado entrar no ar.",
     };
   }
